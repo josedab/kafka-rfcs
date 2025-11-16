@@ -1,0 +1,89 @@
+# Example Kafka WASM Plugin Manifest
+# This file describes a WASM plugin for Kafka
+
+apiVersion: kafka.apache.org/v1
+kind: Plugin
+metadata:
+  name: json-transformer
+  version: 1.0.0
+  author: Apache Kafka Community
+  description: Transforms JSON records by renaming fields
+
+spec:
+  # Plugin type: transformer, serializer, deserializer, interceptor, metrics
+  type: transformer
+  runtime: wasm
+
+  # Binary artifacts for different platforms
+  binaries:
+    - platform: wasm32-wasi
+      url: https://registry.kafka.apache.org/plugins/json-transformer-1.0.0.wasm
+      sha256: abc123def456789... # SHA256 checksum of the WASM binary
+      size: 245760  # Size in bytes (240KB)
+
+  # Source repository (optional, for hot reload during development)
+  source:
+    repository: https://github.com/apache/kafka-wasm-plugins
+    path: transformers/json-transformer
+    buildCommand: cargo build --target wasm32-wasi --release
+
+  # Required capabilities
+  # Available: PRODUCE, CONSUME, TRANSFORM, METRICS, LOG, NETWORK,
+  #            FILESYSTEM_READ, FILESYSTEM_WRITE, MEMORY_LARGE, CPU_INTENSIVE
+  capabilities:
+    - TRANSFORM
+    - LOG
+    - METRICS
+
+  # Resource limits
+  resources:
+    memory: 50MB      # Maximum memory usage
+    cpu: 100ms        # Maximum CPU time per invocation
+    instances: 10     # Maximum concurrent instances (for pooling)
+
+  # Configuration schema
+  configuration:
+    - name: field.mappings
+      type: string
+      required: true
+      description: "Comma-separated field mappings (old:new,old2:new2)"
+      example: "user_name:username,user_id:id"
+
+    - name: null.handling
+      type: enum
+      values: [drop, keep, default]
+      default: keep
+      description: "How to handle null values"
+
+    - name: add.timestamp
+      type: boolean
+      default: true
+      description: "Add transformation timestamp to records"
+
+  # Hot reload settings
+  hotReload:
+    enabled: false
+    watchPath: ./target/wasm32-wasi/release/kafka_json_transformer.wasm
+
+  # Metrics exposed by the plugin
+  metrics:
+    - name: records_transformed
+      type: counter
+      description: "Total number of records transformed"
+
+    - name: transformation_errors
+      type: counter
+      description: "Number of transformation errors"
+
+    - name: transformation_duration_ms
+      type: histogram
+      description: "Time taken for transformations"
+
+  # Plugin metadata
+  tags:
+    - json
+    - transformer
+    - data-mapping
+
+  homepage: https://kafka.apache.org/wasm-plugins/json-transformer
+  license: Apache-2.0

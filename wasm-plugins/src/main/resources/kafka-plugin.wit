@@ -1,0 +1,109 @@
+// WebAssembly Interface Types (WIT) definition for Kafka WASM plugins
+// This defines the contract between Kafka host and WASM plugins
+
+// Common types used across all plugin interfaces
+interface kafka-plugin {
+    // Kafka record representation
+    record kafka-record {
+        topic: string,
+        partition: option<u32>,
+        key: option<list<u8>>,
+        value: list<u8>,
+        timestamp: option<u64>,
+        headers: list<header>,
+    }
+
+    // Message header
+    record header {
+        key: string,
+        value: list<u8>,
+    }
+
+    // Plugin configuration
+    record plugin-config {
+        properties: list<tuple<string, string>>,
+    }
+
+    // Record metadata
+    record record-metadata {
+        topic: string,
+        partition: u32,
+        offset: u64,
+        timestamp: u64,
+    }
+
+    // Transformer interface - transforms records
+    interface transformer {
+        // Configure the transformer with properties
+        configure: func(config: plugin-config) -> result<_, string>
+
+        // Transform a record
+        transform: func(record: kafka-record) -> result<kafka-record, string>
+
+        // Close and cleanup
+        close: func()
+    }
+
+    // Serializer interface - serializes data to bytes
+    interface serializer {
+        // Configure the serializer
+        configure: func(config: plugin-config, is-key: bool) -> result<_, string>
+
+        // Serialize data to bytes
+        serialize: func(topic: string, data: list<u8>) -> result<list<u8>, string>
+
+        // Close and cleanup
+        close: func()
+    }
+
+    // Deserializer interface - deserializes bytes to data
+    interface deserializer {
+        // Configure the deserializer
+        configure: func(config: plugin-config, is-key: bool) -> result<_, string>
+
+        // Deserialize bytes to data
+        deserialize: func(topic: string, data: list<u8>) -> result<list<u8>, string>
+
+        // Close and cleanup
+        close: func()
+    }
+
+    // Interceptor interface - intercepts produce/consume operations
+    interface interceptor {
+        // Configure the interceptor
+        configure: func(config: plugin-config) -> result<_, string>
+
+        // Called before sending a record
+        on-send: func(record: kafka-record) -> kafka-record
+
+        // Called after acknowledgement is received
+        on-acknowledgement: func(metadata: record-metadata, exception: option<string>)
+
+        // Called before consuming records
+        on-consume: func(records: list<kafka-record>) -> list<kafka-record>
+
+        // Close and cleanup
+        close: func()
+    }
+}
+
+// Host functions that plugins can import
+world kafka-host {
+    // Import host capabilities
+    import kafka-api: interface {
+        // Send a record to a topic
+        send-record: func(topic: string, key: option<list<u8>>, value: list<u8>) -> result<_, string>
+
+        // Log a message
+        log: func(level: u32, message: string)
+
+        // Get current timestamp
+        get-timestamp: func() -> u64
+
+        // Emit a metric
+        emit-metric: func(name: string, value: f64, tags: list<tuple<string, string>>)
+    }
+
+    // Export plugin interface
+    export transformer
+}

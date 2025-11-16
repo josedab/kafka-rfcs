@@ -122,6 +122,7 @@ include 'clients',
     'tools:tools-api',
     'transaction-coordinator',
     'trogdor',
+    'wasm-plugins',
     'test-common:test-common-internal-api',
     'test-common:test-common-util',
     'test-common:test-common-runtime'
