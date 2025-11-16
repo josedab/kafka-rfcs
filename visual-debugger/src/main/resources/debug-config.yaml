@@ -1,0 +1,74 @@
+# Debug configuration for Visual Debugger
+debug:
+  enabled: true
+  captureMode: selective  # all | selective | off
+
+  storage:
+    type: clickhouse
+    url: jdbc:clickhouse://localhost:8123/default
+    retention: 30d
+    maxStorageGB: 1000
+    compression: true
+
+  capture:
+    topics:
+      - pattern: "debug-.*"
+        capture: all
+      - pattern: "prod-.*"
+        capture: errors-only
+      - pattern: "test-.*"
+        capture: sampled
+        sampleRate: 0.1
+
+    sampling:
+      rate: 0.1  # 10% sampling
+      adaptive: true  # Increase on errors
+      minRate: 0.01
+      maxRate: 1.0
+
+    filters:
+      # Only capture messages matching these criteria
+      minMessageSize: 0
+      maxMessageSize: 10485760  # 10MB
+      excludeHeaders:
+        - "internal-*"
+        - "debug-*"
+
+  ui:
+    enabled: true
+    port: 8080
+    host: 0.0.0.0
+    authentication:
+      type: oauth2
+      provider: okta
+    tls:
+      enabled: false
+      certFile: /path/to/cert.pem
+      keyFile: /path/to/key.pem
+
+  performance:
+    maxCaptureRateMBps: 100
+    compressionEnabled: true
+    asyncWrite: true
+    writeQueueSize: 10000
+    writerThreads: 2
+
+  timetravel:
+    maxReplaySessions: 10
+    maxReplayDuration: 3600000  # 1 hour in ms
+    snapshotInterval: 60000  # 1 minute
+
+  state:
+    snapshotEnabled: true
+    snapshotInterval: 300000  # 5 minutes
+    maxSnapshots: 100
+    compressionEnabled: true
+
+  tracing:
+    enabled: true
+    maxTraceDepth: 10
+    traceSampling: 1.0
+
+  breakpoints:
+    maxBreakpoints: 50
+    breakpointTimeout: 300000  # 5 minutes

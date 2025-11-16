@@ -1,0 +1,169 @@
+/**
+ * Styles for Topology Visualizer
+ */
+
+.topology-visualizer {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100vh;
+    background-color: #f5f5f5;
+}
+
+.control-panel {
+    display: flex;
+    gap: 20px;
+    padding: 15px;
+    background-color: #fff;
+    border-bottom: 1px solid #ddd;
+    align-items: center;
+}
+
+.playback-controls {
+    display: flex;
+    gap: 10px;
+}
+
+.playback-controls button {
+    padding: 8px 16px;
+    border: 1px solid #2196F3;
+    background-color: #fff;
+    color: #2196F3;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+.playback-controls button:hover:not(:disabled) {
+    background-color: #2196F3;
+    color: #fff;
+}
+
+.playback-controls button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.speed-control {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.speed-control input[type="range"] {
+    width: 150px;
+}
+
+.time-range-selector {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.time-range-selector input {
+    padding: 6px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+}
+
+.topology-canvas {
+    background-color: #fafafa;
+    border: 1px solid #ddd;
+    margin: 10px;
+    border-radius: 4px;
+}
+
+.node {
+    cursor: pointer;
+}
+
+.node:hover rect,
+.node:hover circle,
+.node:hover polygon {
+    opacity: 0.8;
+    stroke: #333;
+    stroke-width: 2px;
+}
+
+.link {
+    pointer-events: none;
+}
+
+.inspector {
+    position: fixed;
+    right: 20px;
+    top: 100px;
+    width: 300px;
+    background-color: #fff;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    padding: 15px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.inspector h3 {
+    margin-top: 0;
+    color: #333;
+    border-bottom: 2px solid #2196F3;
+    padding-bottom: 10px;
+}
+
+.node-details,
+.node-metrics {
+    margin: 15px 0;
+}
+
+.detail-row,
+.metric {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px solid #eee;
+}
+
+.detail-row label,
+.metric label {
+    font-weight: 600;
+    color: #666;
+}
+
+.metric span.error {
+    color: #f44336;
+    font-weight: bold;
+}
+
+.inspector-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 15px;
+}
+
+.inspector-actions button {
+    padding: 10px;
+    background-color: #2196F3;
+    color: #fff;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+.inspector-actions button:hover {
+    background-color: #1976D2;
+}
+
+.timeline {
+    background-color: #fff;
+    border-top: 1px solid #ddd;
+    padding: 15px;
+}
+
+.timeline h4 {
+    margin-top: 0;
+    color: #333;
+}
+
+.timeline svg {
+    cursor: pointer;
+}

@@ -1,0 +1,310 @@
+# GraphQL schema for Kafka Visual Debugger API
+
+type Query {
+    # Get topology
+    topology(applicationId: ID!): Topology
+
+    # Time travel queries
+    timeline(
+        topic: String!
+        startTime: DateTime!
+        endTime: DateTime!
+    ): Timeline
+
+    replaySession(id: ID!): ReplaySession
+
+    # Message tracing
+    traceMessage(messageId: ID!): MessageTrace
+
+    # State inspection
+    inspectState(
+        applicationId: ID!
+        stateStore: String!
+        timestamp: DateTime!
+    ): StateView
+
+    # Search messages
+    searchMessages(
+        query: String!
+        filters: MessageFilters
+        pagination: Pagination
+    ): MessageSearchResult
+}
+
+type Mutation {
+    # Control replay
+    createReplaySession(request: ReplayRequestInput!): ReplaySession
+    controlReplay(sessionId: ID!, command: ReplayCommand!): ReplayStatus
+
+    # Debugging
+    setBreakpoint(breakpoint: BreakpointInput!): Breakpoint
+    removeBreakpoint(id: ID!): Boolean
+
+    # Export data
+    exportTrace(messageId: ID!, format: ExportFormat!): String
+}
+
+type Subscription {
+    # Real-time updates
+    topologyUpdates(applicationId: ID!): TopologyUpdate
+    replayProgress(sessionId: ID!): ReplayProgress
+    debugEvents: DebugEvent
+}
+
+# Types
+type Topology {
+    nodes: [TopologyNode!]!
+    edges: [TopologyEdge!]!
+    metrics: TopologyMetrics!
+}
+
+type TopologyNode {
+    id: ID!
+    name: String!
+    type: NodeType!
+    position: Position
+    metrics: NodeMetrics!
+    config: JSON
+}
+
+type TopologyEdge {
+    id: ID!
+    source: ID!
+    target: ID!
+    throughput: Float!
+    latency: Float!
+}
+
+type TopologyMetrics {
+    totalThroughput: Float!
+    avgLatency: Float!
+    errorRate: Float!
+}
+
+type NodeMetrics {
+    throughput: Float!
+    p99Latency: Float!
+    errorCount: Int!
+    throughputHistory: [Float!]!
+}
+
+type Position {
+    x: Float!
+    y: Float!
+}
+
+type Timeline {
+    points: [TimePoint!]!
+    annotations: [Annotation!]!
+}
+
+type TimePoint {
+    timestamp: DateTime!
+    messageCount: Int!
+    avgLatency: Float!
+    p99Latency: Float!
+}
+
+type Annotation {
+    timestamp: DateTime!
+    message: String!
+    type: AnnotationType!
+}
+
+type ReplaySession {
+    id: ID!
+    state: ReplayState!
+    plan: ReplayPlan!
+    progress: Float!
+    currentTime: DateTime!
+}
+
+type ReplayPlan {
+    eventCount: Int!
+    startTime: DateTime!
+    endTime: DateTime!
+    duration: Int!
+}
+
+type ReplayStatus {
+    sessionId: ID!
+    state: ReplayState!
+    progress: Float!
+}
+
+type MessageTrace {
+    messageId: ID!
+    spans: [TraceSpan!]!
+    lineage: Lineage!
+    timeline: [TraceEvent!]!
+    metrics: TraceMetrics!
+}
+
+type TraceSpan {
+    spanId: ID!
+    operationName: String!
+    startTime: DateTime!
+    endTime: DateTime!
+    duration: Int!
+    error: String
+    warnings: [String!]!
+}
+
+type Lineage {
+    upstream: [LineageNode!]!
+    downstream: [LineageNode!]!
+}
+
+type LineageNode {
+    messageId: ID!
+    topic: String!
+    timestamp: DateTime!
+    level: Int!
+}
+
+type TraceMetrics {
+    spanCount: Int!
+    totalDuration: Int!
+    avgDuration: Int!
+    errorCount: Int!
+}
+
+type TraceEvent {
+    timestamp: DateTime!
+    eventType: String!
+    details: JSON!
+}
+
+type StateView {
+    applicationId: ID!
+    stateStore: String!
+    timestamp: DateTime!
+    entries: [StateEntry!]!
+    statistics: StateStatistics!
+}
+
+type StateEntry {
+    key: String!
+    value: JSON!
+    valueType: String!
+    size: Int!
+}
+
+type StateStatistics {
+    entryCount: Int!
+    totalSize: Int!
+    hotKeys: [String!]!
+}
+
+type Breakpoint {
+    id: ID!
+    type: BreakpointType!
+    topic: String
+    condition: String
+    enabled: Boolean!
+}
+
+type MessageSearchResult {
+    messages: [CapturedMessage!]!
+    total: Int!
+    hasMore: Boolean!
+}
+
+type CapturedMessage {
+    id: ID!
+    topic: String!
+    partition: Int
+    key: JSON
+    value: JSON
+    timestamp: DateTime!
+}
+
+type TopologyUpdate {
+    type: String!
+    node: TopologyNode
+}
+
+type ReplayProgress {
+    sessionId: ID!
+    progress: Float!
+    currentTime: DateTime!
+}
+
+type DebugEvent {
+    type: String!
+    timestamp: DateTime!
+    details: JSON!
+}
+
+# Input types
+input ReplayRequestInput {
+    applicationId: ID!
+    topic: String!
+    startTime: DateTime!
+    endTime: DateTime!
+    speed: Float
+}
+
+input BreakpointInput {
+    type: BreakpointType!
+    topic: String
+    condition: String
+}
+
+input MessageFilters {
+    topic: String
+    startTime: DateTime
+    endTime: DateTime
+    hasError: Boolean
+}
+
+input Pagination {
+    offset: Int
+    limit: Int
+}
+
+# Enums
+enum NodeType {
+    TOPIC
+    PROCESSOR
+    SINK
+    SOURCE
+}
+
+enum AnnotationType {
+    INFO
+    WARNING
+    ERROR
+}
+
+enum ReplayState {
+    CREATED
+    RUNNING
+    PAUSED
+    COMPLETED
+    FAILED
+}
+
+enum ReplayCommand {
+    START
+    PAUSE
+    RESUME
+    STOP
+    SEEK
+}
+
+enum BreakpointType {
+    MESSAGE
+    CONDITION
+    TOPIC
+}
+
+enum ExportFormat {
+    JSON
+    CSV
+    YAML
+}
+
+# Custom scalars
+scalar DateTime
+scalar JSON
