@@ -136,6 +136,26 @@ public class CommonClientConfigs {
     public static final String SECURITY_PROTOCOL_DOC = "Protocol used to communicate with brokers.";
     public static final String DEFAULT_SECURITY_PROTOCOL = "PLAINTEXT";
 
+    // QUIC Protocol Configuration
+    public static final String TRANSPORT_PROTOCOL_CONFIG = "transport.protocol";
+    public static final String TRANSPORT_PROTOCOL_DOC = "Transport protocol to use (TCP or QUIC). Default is TCP.";
+    public static final String DEFAULT_TRANSPORT_PROTOCOL = "TCP";
+
+    public static final String QUIC_STREAMS_PER_CONNECTION_CONFIG = "quic.streams.per.connection";
+    public static final String QUIC_STREAMS_PER_CONNECTION_DOC = "Maximum concurrent streams per QUIC connection.";
+
+    public static final String QUIC_ZERO_RTT_ENABLED_CONFIG = "quic.0rtt.enabled";
+    public static final String QUIC_ZERO_RTT_ENABLED_DOC = "Enable 0-RTT connection establishment for faster reconnections.";
+
+    public static final String QUIC_MIGRATION_ENABLED_CONFIG = "quic.migration.enabled";
+    public static final String QUIC_MIGRATION_ENABLED_DOC = "Enable connection migration for seamless network changes (e.g., WiFi to cellular).";
+
+    public static final String QUIC_CONGESTION_ALGORITHM_CONFIG = "quic.congestion.algorithm";
+    public static final String QUIC_CONGESTION_ALGORITHM_DOC = "Congestion control algorithm: BBR (high-bandwidth paths), CUBIC (general purpose), COPA (low latency), or PCC (adaptive).";
+
+    public static final String QUIC_IDLE_TIMEOUT_MS_CONFIG = "quic.idle.timeout.ms";
+    public static final String QUIC_IDLE_TIMEOUT_MS_DOC = "Idle connection timeout in milliseconds for QUIC connections.";
+
     public static final String SOCKET_CONNECTION_SETUP_TIMEOUT_MS_CONFIG = "socket.connection.setup.timeout.ms";
     public static final String SOCKET_CONNECTION_SETUP_TIMEOUT_MS_DOC = "The amount of time the client will wait for the socket connection to be established. " +
         "If the connection is not built before the timeout elapses, clients will close the socket channel. " +
