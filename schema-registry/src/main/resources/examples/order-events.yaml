@@ -1,0 +1,44 @@
+# Example schema definition for order events
+version: "1.0"
+namespace: com.example.events
+
+schemas:
+  - name: OrderEvent
+    type: record
+    topic: order-events
+    partitionKey: orderId
+    fields:
+      - name: orderId
+        type: string
+        required: true
+      - name: userId
+        type: string
+        required: true
+        reference: UserEvent.userId  # Foreign key reference
+      - name: status
+        type: enum
+        values: [PENDING, CONFIRMED, SHIPPED, DELIVERED, CANCELLED]
+        required: true
+      - name: items
+        type: array
+        items:
+          type: record
+          fields:
+            - name: productId
+              type: string
+              required: true
+            - name: quantity
+              type: int
+              required: true
+            - name: price
+              type: decimal
+              required: true
+      - name: totalAmount
+        type: decimal
+        required: true
+      - name: createdAt
+        type: timestamp
+        default: now()
+
+    evolution:
+      compatibility: BACKWARD

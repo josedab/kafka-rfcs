@@ -1,0 +1,36 @@
+# Example schema definition for user events
+version: "1.0"
+namespace: com.example.events
+
+schemas:
+  - name: UserEvent
+    type: record
+    topic: user-events
+    partitionKey: userId
+    fields:
+      - name: userId
+        type: string
+        required: true
+      - name: eventType
+        type: enum
+        values: [CREATED, UPDATED, DELETED]
+        required: true
+      - name: timestamp
+        type: timestamp
+        default: now()
+      - name: email
+        type: string
+        required: false
+      - name: metadata
+        type: map
+        valueType: string
+
+    evolution:
+      compatibility: BACKWARD
+      migrations:
+        - from: v1
+          to: v2
+          transform: |
+            if (!record.metadata) {
+              record.metadata = {};
+            }

@@ -2228,6 +2228,33 @@ project(':server-common') {
   }
 }
 
+project(':schema-registry') {
+  base {
+    archivesName = "kafka-schema-registry"
+  }
+
+  dependencies {
+    api project(':clients')
+    implementation project(':metadata')
+    implementation libs.jacksonDatabind
+    implementation libs.jacksonDatabindYaml
+    implementation libs.slf4jApi
+    implementation libs.joptSimple
+
+    testImplementation project(':clients')
+    testImplementation project(':clients').sourceSets.test.output
+    testImplementation libs.junitJupiter
+    testImplementation libs.mockitoCore
+    testImplementation testLog4j2Libs
+
+    testRuntimeOnly runtimeTestLibs
+  }
+
+  javadoc {
+    enabled = true
+  }
+}
+
 project(':storage:storage-api') {
   base {
     archivesName = "kafka-storage-api"
