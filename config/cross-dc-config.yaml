@@ -1,0 +1,51 @@
+# Cross-Datacenter Transaction Configuration
+# Example configuration for enabling global transactions across multiple regions
+
+globalTransactions:
+  enabled: true
+
+  # Regional configuration
+  regions:
+    - name: us-east
+      endpoints:
+        - kafka1.us-east:9092
+        - kafka2.us-east:9092
+      weight: 0.4
+
+    - name: eu-west
+      endpoints:
+        - kafka1.eu-west:9092
+        - kafka2.eu-west:9092
+      weight: 0.3
+
+    - name: asia-pacific
+      endpoints:
+        - kafka1.asia:9092
+        - kafka2.asia:9092
+      weight: 0.3
+
+  # Consensus protocol configuration
+  consensus:
+    protocol: multi-paxos  # Options: multi-paxos, raft, epaxos
+    quorumSize: 2          # Minimum 2 out of 3 regions
+    leaderLeaseDuration: 10s
+
+  # Timing configuration
+  timing:
+    prepareTimeout: 5s     # Timeout for prepare phase
+    commitTimeout: 10s     # Timeout for commit phase
+    maxClockSkew: 500ms    # Maximum acceptable clock skew between regions
+
+  # Conflict resolution
+  conflictResolution:
+    strategy: timestamp    # Options: timestamp, priority, custom
+
+  # Replication configuration
+  replication:
+    mode: semi-synchronous # Options: synchronous, asynchronous, semi-synchronous
+    quorumWrites: 2        # Number of regions that must acknowledge writes
+
+  # Failover configuration
+  failover:
+    detectionTimeout: 30s  # Time to detect region failure
+    recoveryMode: automatic # Options: automatic, manual
