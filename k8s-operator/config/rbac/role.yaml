@@ -1,0 +1,106 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: kafka-operator-role
+rules:
+  # KafkaCluster permissions
+  - apiGroups:
+      - kafka.apache.org
+    resources:
+      - kafkaclusters
+    verbs:
+      - create
+      - delete
+      - get
+      - list
+      - patch
+      - update
+      - watch
+  - apiGroups:
+      - kafka.apache.org
+    resources:
+      - kafkaclusters/finalizers
+    verbs:
+      - update
+  - apiGroups:
+      - kafka.apache.org
+    resources:
+      - kafkaclusters/status
+    verbs:
+      - get
+      - patch
+      - update
+
+  # KafkaTopic permissions
+  - apiGroups:
+      - kafka.apache.org
+    resources:
+      - kafkatopics
+    verbs:
+      - create
+      - delete
+      - get
+      - list
+      - patch
+      - update
+      - watch
+  - apiGroups:
+      - kafka.apache.org
+    resources:
+      - kafkatopics/finalizers
+    verbs:
+      - update
+  - apiGroups:
+      - kafka.apache.org
+    resources:
+      - kafkatopics/status
+    verbs:
+      - get
+      - patch
+      - update
+
+  # Core resources
+  - apiGroups:
+      - ""
+    resources:
+      - configmaps
+      - persistentvolumeclaims
+      - services
+    verbs:
+      - create
+      - delete
+      - get
+      - list
+      - patch
+      - update
+      - watch
+  - apiGroups:
+      - ""
+    resources:
+      - pods
+    verbs:
+      - delete
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - ""
+    resources:
+      - events
+    verbs:
+      - create
+      - patch
+
+  # Apps resources
+  - apiGroups:
+      - apps
+    resources:
+      - statefulsets
+    verbs:
+      - create
+      - delete
+      - get
+      - list
+      - patch
+      - update
+      - watch

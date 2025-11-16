@@ -1,0 +1,92 @@
+apiVersion: kafka.apache.org/v1
+kind: KafkaCluster
+metadata:
+  name: production-cluster
+  namespace: kafka
+spec:
+  version: "3.6.0"
+
+  # Broker configuration
+  brokers:
+    replicas: 3
+    resources:
+      requests:
+        cpu: "4"
+        memory: "16Gi"
+      limits:
+        cpu: "8"
+        memory: "32Gi"
+    storage:
+      type: disaggregated
+      class: fast-ssd
+      size: 100Gi
+      remote:
+        type: s3
+        bucket: kafka-data-prod
+        region: us-east-1
+    config:
+      auto.create.topics.enable: "false"
+      compression.type: "zstd"
+      min.insync.replicas: "2"
+
+  # Auto-scaling configuration
+  autoScaling:
+    enabled: true
+    minReplicas: 3
+    maxReplicas: 50
+    metrics:
+      - type: consumerLag
+        threshold: 10000
+      - type: throughput
+        targetMBps: 100
+      - type: cpu
+        targetPercentage: 70
+    behavior:
+      scaleUp:
+        stabilizationWindowSeconds: 60
+        policies:
+        - type: Percent
+          value: 100
+          periodSeconds: 300
+      scaleDown:
+        stabilizationWindowSeconds: 300
+        policies:
+        - type: Pods
+          value: 1
+          periodSeconds: 60
+
+  # Multi-tenancy
+  tenants:
+    - name: team-analytics
+      namespaces: ["analytics-*"]
+      quotas:
+        topics: 100
+        partitions: 1000
+        throughputMBps: 50
+        storageTB: 10
+    - name: team-payments
+      namespaces: ["payments-*"]
+      quotas:
+        topics: 50
+        partitions: 500
+        throughputMBps: 100
+        storageTB: 5
+
+  # Observability
+  monitoring:
+    openTelemetry:
+      enabled: true
+      endpoint: otel-collector.monitoring:4317
+    metrics:
+      enabled: true
+      interval: 30s
+
+  # Maintenance windows
+  maintenance:
+    windows:
+      - day: Sunday
+        startTime: "02:00"
+        duration: 4h
+    autoUpgrade:
+      enabled: true
+      channel: stable

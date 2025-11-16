@@ -1,0 +1,26 @@
+apiVersion: kafka.apache.org/v1
+kind: KafkaTopic
+metadata:
+  name: user-events
+  namespace: kafka
+spec:
+  cluster: production-cluster
+  partitions: 12
+  replicationFactor: 3
+  config:
+    retention.ms: "604800000"  # 7 days
+    compression.type: "zstd"
+    segment.ms: "3600000"  # 1 hour
+  schema:
+    format: avro
+    compatibility: BACKWARD
+    definition: |
+      {
+        "type": "record",
+        "name": "UserEvent",
+        "fields": [
+          {"name": "userId", "type": "string"},
+          {"name": "eventType", "type": "string"},
+          {"name": "timestamp", "type": "long"}
+        ]
+      }
