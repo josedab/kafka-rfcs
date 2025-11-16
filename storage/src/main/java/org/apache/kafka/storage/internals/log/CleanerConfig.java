@@ -29,6 +29,7 @@ import static org.apache.kafka.common.config.ConfigDef.Type.BOOLEAN;
 import static org.apache.kafka.common.config.ConfigDef.Type.DOUBLE;
 import static org.apache.kafka.common.config.ConfigDef.Type.INT;
 import static org.apache.kafka.common.config.ConfigDef.Type.LONG;
+import static org.apache.kafka.common.config.ConfigDef.Type.STRING;
 
 /**
  * Configuration parameters for the log cleaner.
@@ -56,6 +57,22 @@ public class CleanerConfig {
     public static final String LOG_CLEANER_MIN_COMPACTION_LAG_MS_PROP = ServerTopicConfigSynonyms.serverSynonym(TopicConfig.MIN_COMPACTION_LAG_MS_CONFIG);
     public static final String LOG_CLEANER_MAX_COMPACTION_LAG_MS_PROP = ServerTopicConfigSynonyms.serverSynonym(TopicConfig.MAX_COMPACTION_LAG_MS_CONFIG);
 
+    // LSM-Tree compaction configuration
+    public static final String LOG_CLEANER_COMPACTION_STRATEGY_PROP = ServerTopicConfigSynonyms.LOG_CLEANER_PREFIX + "compaction.strategy";
+    public static final String LOG_CLEANER_LEVEL_FANOUT_PROP = ServerTopicConfigSynonyms.LOG_CLEANER_PREFIX + "level.fanout";
+    public static final String LOG_CLEANER_BLOOM_FILTER_ENABLED_PROP = ServerTopicConfigSynonyms.LOG_CLEANER_PREFIX + "bloom.filter.enabled";
+    public static final String LOG_CLEANER_BLOOM_FILTER_FPR_PROP = ServerTopicConfigSynonyms.LOG_CLEANER_PREFIX + "bloom.filter.fpr";
+    public static final String LOG_CLEANER_WORK_STEALING_ENABLED_PROP = ServerTopicConfigSynonyms.LOG_CLEANER_PREFIX + "work.stealing.enabled";
+    public static final String LOG_CLEANER_COMPACTION_TIMEOUT_MS_PROP = ServerTopicConfigSynonyms.LOG_CLEANER_PREFIX + "compaction.timeout.ms";
+
+    public static final String COMPACTION_STRATEGY_LEGACY = "legacy";
+    public static final String COMPACTION_STRATEGY_LEVELED = "leveled";
+    public static final int DEFAULT_LEVEL_FANOUT = 10;
+    public static final boolean DEFAULT_BLOOM_FILTER_ENABLED = true;
+    public static final double DEFAULT_BLOOM_FILTER_FPR = 0.01;
+    public static final boolean DEFAULT_WORK_STEALING_ENABLED = true;
+    public static final long DEFAULT_COMPACTION_TIMEOUT_MS = 300000; // 5 minutes
+
     public static final String LOG_CLEANER_MIN_CLEAN_RATIO_DOC = "The minimum ratio of dirty log to total log for a log to eligible for cleaning. " +
             "If the " + LOG_CLEANER_MAX_COMPACTION_LAG_MS_PROP + " or the " + LOG_CLEANER_MIN_COMPACTION_LAG_MS_PROP +
             " configurations are also specified, then the log compactor considers the log eligible for compaction " +
@@ -78,6 +95,14 @@ public class CleanerConfig {
     public static final String LOG_CLEANER_MIN_COMPACTION_LAG_MS_DOC = "The minimum time a message will remain uncompacted in the log. Only applicable for logs that are being compacted.";
     public static final String LOG_CLEANER_MAX_COMPACTION_LAG_MS_DOC = "The maximum time a message will remain ineligible for compaction in the log. Only applicable for logs that are being compacted.";
 
+    // LSM-Tree compaction documentation
+    public static final String LOG_CLEANER_COMPACTION_STRATEGY_DOC = "The compaction strategy to use. Options are 'legacy' for traditional single-threaded compaction or 'leveled' for LSM-tree based multi-threaded compaction.";
+    public static final String LOG_CLEANER_LEVEL_FANOUT_DOC = "The size ratio between levels in LSM-tree compaction. Each level is approximately this many times larger than the previous level.";
+    public static final String LOG_CLEANER_BLOOM_FILTER_ENABLED_DOC = "Enable Bloom filters for segment filtering during LSM-tree compaction. Bloom filters help skip segments that definitely don't contain target keys.";
+    public static final String LOG_CLEANER_BLOOM_FILTER_FPR_DOC = "The false positive rate for Bloom filters in LSM-tree compaction. Lower values use more memory but reduce false positives.";
+    public static final String LOG_CLEANER_WORK_STEALING_ENABLED_DOC = "Enable work-stealing thread pool for parallel compaction in LSM-tree mode. Improves load balancing across compaction threads.";
+    public static final String LOG_CLEANER_COMPACTION_TIMEOUT_MS_DOC = "Maximum time in milliseconds to wait for a compaction task to complete before timing out.";
+
     public static final ConfigDef CONFIG_DEF =  new ConfigDef()
             .define(LOG_CLEANER_THREADS_PROP, INT, LOG_CLEANER_THREADS, atLeast(0), MEDIUM, LOG_CLEANER_THREADS_DOC)
             .define(LOG_CLEANER_IO_MAX_BYTES_PER_SECOND_PROP, DOUBLE, LOG_CLEANER_IO_MAX_BYTES_PER_SECOND, MEDIUM, LOG_CLEANER_IO_MAX_BYTES_PER_SECOND_DOC)
@@ -89,7 +114,13 @@ public class CleanerConfig {
             .define(LOG_CLEANER_ENABLE_PROP, BOOLEAN, LOG_CLEANER_ENABLE, MEDIUM, LOG_CLEANER_ENABLE_DOC)
             .define(LOG_CLEANER_DELETE_RETENTION_MS_PROP, LONG, LogConfig.DEFAULT_DELETE_RETENTION_MS, atLeast(0), MEDIUM, LOG_CLEANER_DELETE_RETENTION_MS_DOC)
             .define(LOG_CLEANER_MIN_COMPACTION_LAG_MS_PROP, LONG, LogConfig.DEFAULT_MIN_COMPACTION_LAG_MS, atLeast(0), MEDIUM, LOG_CLEANER_MIN_COMPACTION_LAG_MS_DOC)
-            .define(LOG_CLEANER_MAX_COMPACTION_LAG_MS_PROP, LONG, LogConfig.DEFAULT_MAX_COMPACTION_LAG_MS, atLeast(1), MEDIUM, LOG_CLEANER_MAX_COMPACTION_LAG_MS_DOC);
+            .define(LOG_CLEANER_MAX_COMPACTION_LAG_MS_PROP, LONG, LogConfig.DEFAULT_MAX_COMPACTION_LAG_MS, atLeast(1), MEDIUM, LOG_CLEANER_MAX_COMPACTION_LAG_MS_DOC)
+            .define(LOG_CLEANER_COMPACTION_STRATEGY_PROP, STRING, COMPACTION_STRATEGY_LEGACY, MEDIUM, LOG_CLEANER_COMPACTION_STRATEGY_DOC)
+            .define(LOG_CLEANER_LEVEL_FANOUT_PROP, INT, DEFAULT_LEVEL_FANOUT, atLeast(2), MEDIUM, LOG_CLEANER_LEVEL_FANOUT_DOC)
+            .define(LOG_CLEANER_BLOOM_FILTER_ENABLED_PROP, BOOLEAN, DEFAULT_BLOOM_FILTER_ENABLED, MEDIUM, LOG_CLEANER_BLOOM_FILTER_ENABLED_DOC)
+            .define(LOG_CLEANER_BLOOM_FILTER_FPR_PROP, DOUBLE, DEFAULT_BLOOM_FILTER_FPR, between(0, 1), MEDIUM, LOG_CLEANER_BLOOM_FILTER_FPR_DOC)
+            .define(LOG_CLEANER_WORK_STEALING_ENABLED_PROP, BOOLEAN, DEFAULT_WORK_STEALING_ENABLED, MEDIUM, LOG_CLEANER_WORK_STEALING_ENABLED_DOC)
+            .define(LOG_CLEANER_COMPACTION_TIMEOUT_MS_PROP, LONG, DEFAULT_COMPACTION_TIMEOUT_MS, atLeast(1000), MEDIUM, LOG_CLEANER_COMPACTION_TIMEOUT_MS_DOC);
 
     public final int numThreads;
     public final long dedupeBufferSize;
@@ -100,9 +131,19 @@ public class CleanerConfig {
     public final long backoffMs;
     public final boolean enableCleaner;
 
+    // LSM-Tree compaction fields
+    public final String compactionStrategy;
+    public final int levelFanout;
+    public final boolean bloomFilterEnabled;
+    public final double bloomFilterFpr;
+    public final boolean workStealingEnabled;
+    public final long compactionTimeoutMs;
+
     public CleanerConfig(boolean enableCleaner) {
         this(1, 4 * 1024 * 1024, 0.9, 1024 * 1024,
-            32 * 1024 * 1024, Double.MAX_VALUE, 15 * 1000, enableCleaner);
+            32 * 1024 * 1024, Double.MAX_VALUE, 15 * 1000, enableCleaner,
+            COMPACTION_STRATEGY_LEGACY, DEFAULT_LEVEL_FANOUT, DEFAULT_BLOOM_FILTER_ENABLED,
+            DEFAULT_BLOOM_FILTER_FPR, DEFAULT_WORK_STEALING_ENABLED, DEFAULT_COMPACTION_TIMEOUT_MS);
     }
 
     /**
@@ -124,6 +165,44 @@ public class CleanerConfig {
                          double maxIoBytesPerSecond,
                          long backoffMs,
                          boolean enableCleaner) {
+        this(numThreads, dedupeBufferSize, dedupeBufferLoadFactor, ioBufferSize, maxMessageSize,
+            maxIoBytesPerSecond, backoffMs, enableCleaner, COMPACTION_STRATEGY_LEGACY,
+            DEFAULT_LEVEL_FANOUT, DEFAULT_BLOOM_FILTER_ENABLED, DEFAULT_BLOOM_FILTER_FPR,
+            DEFAULT_WORK_STEALING_ENABLED, DEFAULT_COMPACTION_TIMEOUT_MS);
+    }
+
+    /**
+     * Create an instance of this class with LSM-tree compaction parameters.
+     *
+     * @param numThreads The number of cleaner threads to run
+     * @param dedupeBufferSize The total memory used for log deduplication
+     * @param dedupeBufferLoadFactor The maximum percent full for the deduplication buffer
+     * @param ioBufferSize The I/O buffer size
+     * @param maxMessageSize The maximum size of a message that can appear in the log
+     * @param maxIoBytesPerSecond The maximum read and write I/O that all cleaner threads are allowed to do
+     * @param backoffMs The amount of time to wait before rechecking if no logs are eligible for cleaning
+     * @param enableCleaner Allows completely disabling the log cleaner
+     * @param compactionStrategy The compaction strategy (legacy or leveled)
+     * @param levelFanout The size ratio between LSM levels
+     * @param bloomFilterEnabled Enable Bloom filters for segment filtering
+     * @param bloomFilterFpr Bloom filter false positive rate
+     * @param workStealingEnabled Enable work-stealing thread pool
+     * @param compactionTimeoutMs Timeout for compaction tasks
+     */
+    public CleanerConfig(int numThreads,
+                         long dedupeBufferSize,
+                         double dedupeBufferLoadFactor,
+                         int ioBufferSize,
+                         int maxMessageSize,
+                         double maxIoBytesPerSecond,
+                         long backoffMs,
+                         boolean enableCleaner,
+                         String compactionStrategy,
+                         int levelFanout,
+                         boolean bloomFilterEnabled,
+                         double bloomFilterFpr,
+                         boolean workStealingEnabled,
+                         long compactionTimeoutMs) {
         this.numThreads = numThreads;
         this.dedupeBufferSize = dedupeBufferSize;
         this.dedupeBufferLoadFactor = dedupeBufferLoadFactor;
@@ -132,6 +211,12 @@ public class CleanerConfig {
         this.maxIoBytesPerSecond = maxIoBytesPerSecond;
         this.backoffMs = backoffMs;
         this.enableCleaner = enableCleaner;
+        this.compactionStrategy = compactionStrategy;
+        this.levelFanout = levelFanout;
+        this.bloomFilterEnabled = bloomFilterEnabled;
+        this.bloomFilterFpr = bloomFilterFpr;
+        this.workStealingEnabled = workStealingEnabled;
+        this.compactionTimeoutMs = compactionTimeoutMs;
     }
 
     /**
@@ -148,6 +233,12 @@ public class CleanerConfig {
         this.maxIoBytesPerSecond = config.getDouble(LOG_CLEANER_IO_MAX_BYTES_PER_SECOND_PROP);
         this.backoffMs = config.getLong(LOG_CLEANER_BACKOFF_MS_PROP);
         this.enableCleaner = config.getBoolean(LOG_CLEANER_ENABLE_PROP);
+        this.compactionStrategy = config.getString(LOG_CLEANER_COMPACTION_STRATEGY_PROP);
+        this.levelFanout = config.getInt(LOG_CLEANER_LEVEL_FANOUT_PROP);
+        this.bloomFilterEnabled = config.getBoolean(LOG_CLEANER_BLOOM_FILTER_ENABLED_PROP);
+        this.bloomFilterFpr = config.getDouble(LOG_CLEANER_BLOOM_FILTER_FPR_PROP);
+        this.workStealingEnabled = config.getBoolean(LOG_CLEANER_WORK_STEALING_ENABLED_PROP);
+        this.compactionTimeoutMs = config.getLong(LOG_CLEANER_COMPACTION_TIMEOUT_MS_PROP);
     }
 
     public String hashAlgorithm() {
