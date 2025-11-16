@@ -1,0 +1,122 @@
+# AI Operations Configuration for Apache Kafka
+# This file configures the AI-driven self-healing operations system
+
+aiOps:
+  enabled: true
+
+  # Anomaly Detection Configuration
+  anomalyDetection:
+    models:
+      - type: isolationForest
+        threshold: 0.95
+        features:
+          - cpu
+          - memory
+          - network
+          - disk
+          - latency
+
+      - type: lstm
+        sequenceLength: 100
+        horizon: 60  # minutes
+
+      - type: transformer
+        model: bert-base
+        fineTuned: kafka-logs-v2
+
+    sensitivity: medium  # low | medium | high
+
+  # Root Cause Analysis Configuration
+  rootCauseAnalysis:
+    causalInference: enabled
+    historicalLookback: 30d
+    similarityThreshold: 0.8
+
+  # Self-Healing Configuration
+  selfHealing:
+    enabled: true
+    approvalRequired: false  # true for critical actions
+    maxRetries: 3
+    rollbackOnFailure: true
+
+    # Actions that can be performed automatically
+    actions:
+      rebalancePartitions: auto
+      restartBroker: manual      # requires approval
+      scaleCluster: auto
+      adjustQuotas: auto
+      cleanupLogs: auto
+
+  # Predictive Scaling Configuration
+  predictiveScaling:
+    enabled: true
+    forecastHorizon: 24h
+    scaleUpThreshold: 0.8
+    scaleDownThreshold: 0.3
+    cooldownPeriod: 10m
+
+  # Intelligent Alerting Configuration
+  alerting:
+    intelligentFiltering: true
+    correlationWindow: 5m
+    suppressionRules: default
+
+    # Alert routing
+    routing:
+      critical:
+        channel: pagerduty
+        escalationPolicy: default
+      high:
+        channel: slack
+        channelName: "#kafka-alerts"
+      medium:
+        channel: email
+        recipients:
+          - ops-team@example.com
+      low:
+        channel: email
+        recipients:
+          - kafka-monitoring@example.com
+
+  # Learning and Continuous Improvement
+  learning:
+    continuousLearning: true
+    retrainInterval: weekly
+    minExamplesForRetrain: 100
+
+    # Reinforcement learning for remediation policies
+    reinforcementLearning:
+      enabled: true
+      learningRate: 0.01
+      discountFactor: 0.9
+      explorationRate: 0.1
+
+  # Natural Language Assistant
+  assistant:
+    enabled: true
+    llmModel: gpt-4
+    maxTokens: 2000
+    temperature: 0.7
+
+  # Model Repository
+  modelRepository:
+    type: s3  # s3 | local | http
+    path: s3://kafka-ml-models/aiops/
+    updateInterval: 1h
+
+  # Observability
+  observability:
+    metricsExport:
+      enabled: true
+      interval: 60s
+      format: prometheus
+
+    tracingExport:
+      enabled: true
+      backend: jaeger
+      samplingRate: 0.1
+
+    loggingExport:
+      enabled: true
+      level: INFO
+      destination: /var/log/kafka/aiops.log
