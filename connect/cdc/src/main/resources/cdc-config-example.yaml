@@ -1,0 +1,72 @@
+# Example CDC Configuration
+# This file demonstrates how to configure CDC for different databases
+
+cdc:
+  enabled: true
+
+  sources:
+    - name: mysql-main
+      type: mysql
+      connection:
+        hostname: mysql.example.com
+        port: 3306
+        database: production
+        username: cdc_user
+        password: ${CDC_PASSWORD}
+
+      capture:
+        mode: binlog  # binlog | query
+        gtidEnabled: true
+        serverId: 5678
+
+      tables:
+        included: ["users", "orders", "products"]
+        excluded: ["temp_*", "backup_*"]
+
+    - name: postgres-analytics
+      type: postgresql
+      connection:
+        hostname: postgres.example.com
+        port: 5432
+        database: analytics
+        username: cdc_user
+        password: ${CDC_PASSWORD}
+
+      capture:
+        mode: logical  # logical | trigger
+        plugin: pgoutput
+        slotName: kafka_cdc_slot
+
+  processing:
+    filters:
+      - type: table
+        include: ["public.*"]
+        exclude: ["public.temp_*"]
+
+      - type: operation
+        include: ["insert", "update", "delete"]
+
+    transformations:
+      - type: mask
+        columns:
+          users: ["ssn", "credit_card"]
+
+      - type: route
+        rules:
+          - pattern: "public.(.*)"
+            topic: "postgres.public.$1"
+
+  snapshot:
+    enabled: true
+    mode: incremental  # blocking | incremental | parallel
+    parallelism: 4
+    chunkSize: 10000
+
+  monitoring:
+    metricsEnabled: true
+    healthCheckInterval: 30s
+    maxLagSeconds: 60
+
+  failover:
+    enabled: true
+    checkpointInterval: 10s
