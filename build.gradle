@@ -1855,6 +1855,14 @@ project(':clients') {
     implementation libs.zstd
     implementation libs.lz4
     implementation libs.snappy
+    implementation libs.opentelemetryApi
+    implementation libs.opentelemetryContext
+    implementation libs.opentelemetrySdk
+    implementation libs.opentelemetrySdkMetrics
+    implementation libs.opentelemetrySdkTrace
+    implementation libs.opentelemetryExporterOtlp
+    implementation libs.opentelemetryExporterLogging
+    implementation libs.opentelemetrySemconv
     implementation libs.opentelemetryProto
     implementation libs.protobuf
     implementation libs.slf4jApi
