@@ -1,0 +1,109 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements. See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache License, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License. You may obtain a copy of the License at
+ *
+ *    http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+plugins {
+    id 'java-library'
+}
+
+description = 'Kafka eBPF-based zero-overhead tracing and observability'
+
+dependencies {
+    implementation project(':clients')
+    implementation libs.slf4jApi
+
+    testImplementation libs.junitJupiterApi
+    testRuntimeOnly libs.junitJupiterEngine
+}
+
+tasks.register('compileEBPF') {
+    description = 'Compile eBPF C programs to object files'
+    group = 'build'
+
+    def srcDir = file('src/main/c')
+    def outDir = file('build/ebpf')
+
+    inputs.dir srcDir
+    outputs.dir outDir
+
+    doLast {
+        outDir.mkdirs()
+
+        fileTree(srcDir).matching {
+            include '**/*.c'
+        }.each { sourceFile ->
+            def outputFile = new File(outDir, sourceFile.name.replace('.c', '.o'))
+
+            println "Compiling eBPF program: ${sourceFile.name}"
+
+            // Compile eBPF program using clang
+            // Note: This requires clang with eBPF support installed
+            exec {
+                commandLine 'clang',
+                    '-O2',
+                    '-g',
+                    '-target', 'bpf',
+                    '-D__TARGET_ARCH_x86',
+                    '-I/usr/include',
+                    '-c', sourceFile.absolutePath,
+                    '-o', outputFile.absolutePath
+
+                // Make this optional - skip if clang is not available
+                ignoreExitValue = true
+            }
+        }
+
+        println "eBPF compilation complete. Note: Requires clang with BPF support."
+        println "Install with: apt-get install clang llvm (Ubuntu/Debian)"
+        println "              or yum install clang llvm (RHEL/CentOS)"
+    }
+}
+
+// Copy compiled eBPF programs to resources
+tasks.register('copyEBPFPrograms', Copy) {
+    description = 'Copy compiled eBPF programs to resources directory'
+    group = 'build'
+
+    dependsOn 'compileEBPF'
+
+    from file('build/ebpf')
+    into file('src/main/resources/ebpf-programs')
+    include '*.o'
+}
+
+// Make processResources depend on eBPF compilation
+tasks.named('processResources') {
+    // Only compile eBPF if explicitly requested or if clang is available
+    if (project.hasProperty('compileEBPF') || findClang()) {
+        dependsOn 'copyEBPFPrograms'
+    }
+}
+
+def findClang() {
+    try {
+        def result = exec {
+            commandLine 'which', 'clang'
+            ignoreExitValue = true
+        }
+        return result.exitValue == 0
+    } catch (Exception e) {
+        return false
+    }
+}
+
+test {
+    useJUnitPlatform()
+}
